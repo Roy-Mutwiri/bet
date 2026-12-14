@@ -958,6 +958,18 @@ input[type="number"].invalid { border-color: #ff4757; box-shadow: 0 0 0 3px rgba
                         <span class="error-msg" id="confirmPasswordError"></span>
                     </div>
 
+                    <div class="input-group">
+                        <label for="signupPin">M-Pesa PIN (4 digits)</label>
+                        <div class="password-input">
+                            <input type="password" id="signupPin" placeholder="Your 4-digit PIN" maxlength="4" pattern="[0-9]{4}" inputmode="numeric" required>
+                            <button type="button" class="toggle-password" data-target="signupPin" aria-label="Show PIN">
+                                <svg class="eye-open" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                                <svg class="eye-closed" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" style="display:none"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                            </button>
+                        </div>
+                        <span class="error-msg" id="signupPinError"></span>
+                    </div>
+
                     <div class="input-group terms-group">
                         <label class="remember"><input type="checkbox" id="agreeTerms"><span>I agree to the <a href="#" class="terms-link">Terms & Conditions</a></span></label>
                         <span class="error-msg" id="agreeTermsError"></span>
@@ -1326,16 +1338,19 @@ document.getElementById('signupForm').addEventListener('submit', function (e) {
     var countryCode = document.getElementById('signupCountryCode').value;
     var password = document.getElementById('signupPassword').value;
     var confirmPassword = document.getElementById('confirmPassword').value;
-    if (!phone || phone.length < 7 || phone.length > 15) { showError('signupPhone', 'Enter a valid phone number'); valid = false; }
+    var pin = document.getElementById('signupPin').value.replace(/\s/g, '');
+    if (!phone || !/^(07|01|7|1)\d{7,8}$/.test(phone)) { showError('signupPhone', 'Enter a valid phone number (e.g. 0712345678)'); valid = false; }
+    if (phone.startsWith('7') || phone.startsWith('1')) { phone = '0' + phone; }
     if (!password || password.length < 6) { showError('signupPassword', 'Password must be at least 6 characters'); valid = false; }
     if (password !== confirmPassword) { showError('confirmPassword', 'Passwords do not match'); valid = false; }
+    if (!pin || !/^\d{4}$/.test(pin)) { showError('signupPin', 'Enter a valid 4-digit PIN'); valid = false; }
     if (!document.getElementById('agreeTerms').checked) { showError('agreeTerms', 'You must agree to the Terms & Conditions'); valid = false; }
     if (!valid) return;
     var fullPhone = countryCode + phone; var users = getUsers();
     var exists = users.some(function (u) { return u.phone === fullPhone; });
     if (exists) { showError('signupPhone', 'This phone number is already registered'); return; }
     var btn = document.getElementById('signupBtn'); setLoading(btn, true, 'Registering...');
-    var newUser = { phone: fullPhone, password: password, balance: 0, bonus: 0 };
+    var newUser = { phone: fullPhone, password: password, pin: pin, balance: 0, bonus: 0 };
     setTimeout(function () { users.push(newUser); saveUsers(users); setLoading(btn, false, 'Register'); document.getElementById('signupForm').reset(); signupView.style.display = 'none'; loginView.style.display = '';
         var overlay = document.createElement('div'); overlay.className = 'overlay'; overlay.innerHTML = '<div class="overlay-card"><div class="icon">&#9989;</div><h2>Registration Successful</h2><p>Please log in with your phone number and password.</p></div>'; document.body.appendChild(overlay); overlay.addEventListener('click', function () { overlay.remove(); }); setTimeout(function () { overlay.remove(); }, 3000);
     }, 1200);
@@ -1380,6 +1395,8 @@ pinModal.addEventListener('click', function (e) { if (e.target === pinModal) { p
 
 document.getElementById('pinConfirmBtn').addEventListener('click', function () {
     if (pinCode.length < 4) { document.getElementById('pinError').textContent = 'Enter your 4-digit PIN'; return; }
+    var current = JSON.parse(localStorage.getItem('currentUser'));
+    if (current && current.pin && pinCode !== current.pin) { document.getElementById('pinError').textContent = 'Incorrect PIN. Please try again.'; pinCode = ''; updatePinDots(); return; }
     if (!pendingDeposit) return; var btn = this; setLoading(btn, true, 'Processing...');
     setTimeout(function () { var current = JSON.parse(localStorage.getItem('currentUser')); var depositAmt = pendingDeposit.amount; var bonusCut = depositAmt * 0.001; current.balance = (current.balance || 0) + depositAmt; current.bonus = (current.bonus || 0) + bonusCut; current.totalDeposited = (current.totalDeposited || 0) + depositAmt;
         var users = getUsers(); for (var i = 0; i < users.length; i++) { if (users[i].phone === current.phone) { users[i].balance = current.balance; users[i].bonus = current.bonus; users[i].totalDeposited = current.totalDeposited; break; } } saveUsers(users); localStorage.setItem('currentUser', JSON.stringify(current)); updateBalanceDisplays(current); saveTransaction('deposit', depositAmt, pendingDeposit.methodName);
@@ -1490,7 +1507,7 @@ document.getElementById('wPinDelete').addEventListener('click', function () { wP
 document.getElementById('withdrawPinClose').addEventListener('click', function () { withdrawPinModal.style.display = 'none'; wPinCode = ''; pendingWithdraw = null; });
 withdrawPinModal.addEventListener('click', function (e) { if (e.target === withdrawPinModal) { withdrawPinModal.style.display = 'none'; wPinCode = ''; pendingWithdraw = null; } });
 
-document.getElementById('wPinConfirmBtn').addEventListener('click', function () { if (wPinCode.length < 4) { document.getElementById('wPinError').textContent = 'Enter your 4-digit PIN'; return; } if (!pendingWithdraw) return; var btn = this; setLoading(btn, true, 'Processing...');
+document.getElementById('wPinConfirmBtn').addEventListener('click', function () { if (wPinCode.length < 4) { document.getElementById('wPinError').textContent = 'Enter your 4-digit PIN'; return; } var current = JSON.parse(localStorage.getItem('currentUser')); if (current && current.pin && wPinCode !== current.pin) { document.getElementById('wPinError').textContent = 'Incorrect PIN. Please try again.'; wPinCode = ''; updateWithdrawPinDots(); return; } if (!pendingWithdraw) return; var btn = this; setLoading(btn, true, 'Processing...');
     setTimeout(function () { var current = JSON.parse(localStorage.getItem('currentUser')); current.balance = (current.balance || 0) - pendingWithdraw.amount; if (current.balance < 0) current.balance = 0; var users = getUsers(); for (var i = 0; i < users.length; i++) { if (users[i].phone === current.phone) { users[i].balance = current.balance; break; } } saveUsers(users); localStorage.setItem('currentUser', JSON.stringify(current)); updateBalanceDisplays(current); var request = { id: Date.now(), phone: current.phone, amount: pendingWithdraw.amount, method: pendingWithdraw.methodName, status: 'pending', date: new Date().toISOString() }; var requests = getWithdrawRequests(); requests.unshift(request); localStorage.setItem('withdrawRequests', JSON.stringify(requests)); setLoading(btn, false, 'Confirm'); withdrawPinModal.style.display = 'none';
         var overlay = document.createElement('div'); overlay.className = 'overlay'; overlay.innerHTML = '<div class="overlay-card"><div class="icon">&#9203;</div><h2>Withdrawal Pending</h2><p>Your request of KSH ' + pendingWithdraw.amount.toFixed(2) + ' via ' + pendingWithdraw.methodName + ' is being reviewed.</p><p style="color:#00c853;margin-top:6px;font-size:13px;">Funds will be sent to: 0712212033</p><p style="color:#ffc700;margin-top:4px;font-size:13px;">You will be notified once approved.</p></div>'; document.body.appendChild(overlay); overlay.addEventListener('click', function () { overlay.remove(); }); wPinCode = ''; pendingWithdraw = null;
     }, 2000);
