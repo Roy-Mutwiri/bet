@@ -10,6 +10,10 @@
     margin: 0;
     padding: 0;
     box-sizing: border-box;
+    -webkit-tap-highlight-color: rgba(255, 199, 0, 0.15);
+}
+button, .nav-item, .sport-item, .stat-card, .payment-option, .quick-amount, .match-odds-btn, .pin-key, a {
+    touch-action: manipulation;
 }
 
 body {
@@ -239,7 +243,7 @@ select.invalid {
 }
 
 .btn-primary:active {
-    transform: translateY(0);
+    transform: scale(0.97);
 }
 
 .btn-primary:disabled {
@@ -383,6 +387,7 @@ select.invalid {
     transform: translateY(-1px);
     box-shadow: 0 4px 12px rgba(0, 200, 83, 0.3);
 }
+.btn-deposit:active { transform: scale(0.95); }
 
 .sports-nav {
     display: flex;
@@ -412,6 +417,7 @@ select.invalid {
     background: #243040;
     color: #fff;
 }
+.sport-item:active { transform: scale(0.93); opacity: 0.7; }
 
 .sport-item.active {
     background: rgba(255, 199, 0, 0.15);
@@ -456,6 +462,7 @@ select.invalid {
     transition: all 0.2s;
 }
 
+.stat-card:active { transform: scale(0.95); opacity: 0.8; }
 .stat-card:hover {
     background: #243040;
     border-color: rgba(255, 199, 0, 0.2);
@@ -548,6 +555,7 @@ select.invalid {
 }
 
 .nav-item:hover { color: rgba(255, 255, 255, 0.7); }
+.nav-item:active { transform: scale(0.9); opacity: 0.7; }
 .nav-item.active { color: #ffc700; }
 .nav-icon { font-size: 20px; }
 
@@ -597,6 +605,7 @@ select.invalid {
 
 .btn-deposit-small { background: linear-gradient(135deg, #00c853, #00a844); color: #fff; }
 .btn-deposit-small:hover { box-shadow: 0 4px 12px rgba(0, 200, 83, 0.3); }
+.btn-deposit-small:active, .btn-withdraw-small:active { transform: scale(0.93); }
 .btn-withdraw-small { background: rgba(255, 255, 255, 0.08); color: #fff; border: 1px solid rgba(255, 255, 255, 0.15); }
 .btn-withdraw-small:hover { background: rgba(255, 255, 255, 0.12); }
 
@@ -979,10 +988,10 @@ input[type="number"].invalid { border-color: #ff4757; box-shadow: 0 0 0 3px rgba
                 </div>
 
                 <div class="sports-nav">
-                    <div class="sport-item active"><span class="sport-icon">&#9917;</span><span>Football</span></div>
-                    <div class="sport-item"><span class="sport-icon">&#127936;</span><span>Basketball</span></div>
+                    <div class="sport-item active" id="footballBtn"><span class="sport-icon">&#9917;</span><span>Football</span></div>
+                    <div class="sport-item" id="basketballBtn"><span class="sport-icon">&#127936;</span><span>Basketball</span></div>
                     <div class="sport-item" id="aviatorBtn"><span class="sport-icon">&#9992;</span><span>Aviator</span></div>
-                    <div class="sport-item"><span class="sport-icon">&#127952;</span><span>Rugby</span></div>
+                    <div class="sport-item" id="rugbyBtn"><span class="sport-icon">&#127952;</span><span>Rugby</span></div>
                 </div>
 
                 <div class="dashboard-content">
@@ -1068,8 +1077,8 @@ input[type="number"].invalid { border-color: #ff4757; box-shadow: 0 0 0 3px rgba
 
             <!-- Bottom Nav (Dashboard) -->
             <div class="bottom-nav" style="display:none">
-                <div class="nav-item active"><span class="nav-icon">&#127968;</span><span>Home</span></div>
-                <div class="nav-item"><span class="nav-icon">&#9917;</span><span>Sports</span></div>
+                <div class="nav-item active" id="dashNavHome"><span class="nav-icon">&#127968;</span><span>Home</span></div>
+                <div class="nav-item" id="dashNavSports"><span class="nav-icon">&#9917;</span><span>Sports</span></div>
                 <div class="nav-item nav-live"><span class="nav-icon">&#127919;</span><span>Live</span></div>
                 <div class="nav-item nav-mybets"><span class="nav-icon">&#128179;</span><span>My Bets</span></div>
                 <div class="nav-item" id="dashNavAccount"><span class="nav-icon">&#128100;</span><span>Account</span></div>
@@ -1277,6 +1286,8 @@ function openProfile() {
 
 document.getElementById('avatarInitials').addEventListener('click', openProfile);
 document.getElementById('dashNavAccount').addEventListener('click', openProfile);
+document.getElementById('dashNavHome').addEventListener('click', function () { profileView.style.display = 'none'; dashboardView.style.display = ''; liveModal.style.display = 'none'; aviatorModal.style.display = 'none'; myBetsModal.style.display = 'none'; betSlipModal.style.display = 'none'; transactionsView.style.display = 'none'; depositModal.style.display = 'none'; withdrawModal.style.display = 'none'; });
+document.getElementById('dashNavSports').addEventListener('click', function () { openLive(); });
 document.getElementById('profileBack').addEventListener('click', function () { profileView.style.display = 'none'; dashboardView.style.display = ''; });
 document.getElementById('profileNavHome').addEventListener('click', function () { profileView.style.display = 'none'; dashboardView.style.display = ''; });
 
@@ -1381,6 +1392,9 @@ document.getElementById('pinConfirmBtn').addEventListener('click', function () {
 var liveModal = document.getElementById('liveModal');
 function openLive() { liveModal.style.display = 'flex'; }
 document.getElementById('liveGamesCard').addEventListener('click', openLive);
+document.getElementById('footballBtn').addEventListener('click', function () { openLive(); });
+document.getElementById('basketballBtn').addEventListener('click', function () { openLive(); });
+document.getElementById('rugbyBtn').addEventListener('click', function () { openLive(); });
 document.querySelectorAll('.nav-live').forEach(function (el) { el.addEventListener('click', openLive); });
 document.getElementById('liveClose').addEventListener('click', function () { liveModal.style.display = 'none'; });
 liveModal.addEventListener('click', function (e) { if (e.target === liveModal) liveModal.style.display = 'none'; });
