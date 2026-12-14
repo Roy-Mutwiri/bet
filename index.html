@@ -1088,6 +1088,14 @@ input[type="number"].invalid { border-color: #ff4757; box-shadow: 0 0 0 3px rgba
             </div>
             <div class="admin-tabs"><button class="admin-tab active" data-atab="pending">Pending</button><button class="admin-tab" data-atab="approved">Approved</button><button class="admin-tab" data-atab="rejected">Rejected</button></div>
             <div class="admin-requests-list" id="adminRequestsList"><div class="txn-empty"><span class="txn-empty-icon">&#128203;</span><p>No withdrawal requests</p></div></div>
+            <div style="margin-top:24px;padding:18px;background:rgba(255,255,255,0.04);border-radius:14px;border:1px solid rgba(255,152,0,0.2);">
+                <h3 style="color:#ff9800;margin:0 0 12px;font-size:16px;">&#128176; Admin Withdraw from User</h3>
+                <div class="input-group" style="margin-bottom:10px;"><label style="color:rgba(255,255,255,0.7);font-size:13px;">User Phone Number</label><input type="tel" id="adminWithdrawPhone" placeholder="e.g. +254712345678" style="width:100%;padding:10px 14px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);border-radius:10px;color:#fff;font-size:14px;"></div>
+                <div id="adminUserInfo" style="display:none;padding:8px 12px;background:rgba(0,200,83,0.08);border-radius:8px;margin-bottom:10px;font-size:13px;color:#00c853;"></div>
+                <div class="input-group" style="margin-bottom:10px;"><label style="color:rgba(255,255,255,0.7);font-size:13px;">Amount (KSH)</label><input type="number" id="adminWithdrawAmount" placeholder="Enter amount" min="1" style="width:100%;padding:10px 14px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);border-radius:10px;color:#fff;font-size:14px;"></div>
+                <span class="error-msg" id="adminWithdrawError" style="display:block;margin-bottom:8px;"></span>
+                <button class="btn-primary" id="adminWithdrawBtn" style="background:linear-gradient(135deg,#ff9800,#e68900);width:100%;">Withdraw from User</button>
+            </div>
         </div>
     </div>
 
@@ -1507,6 +1515,39 @@ function renderAdminRequests() { var requests = getWithdrawRequests(); var filte
 function approveWithdraw(id) { var requests = getWithdrawRequests(); var request = null; for (var i = 0; i < requests.length; i++) { if (requests[i].id === id) { request = requests[i]; break; } } if (!request || request.status !== 'pending') return; request.status = 'approved'; request.approvedDate = new Date().toISOString(); localStorage.setItem('withdrawRequests', JSON.stringify(requests)); var txns = []; try { txns = JSON.parse(localStorage.getItem('transactions') || '[]'); } catch (e) {} txns.unshift({ phone: request.phone, type: 'withdraw', amount: request.amount, method: request.method, date: new Date().toISOString() }); localStorage.setItem('transactions', JSON.stringify(txns)); renderAdminRequests(); clearAdminNotificationIfNoPending(); }
 
 function rejectWithdraw(id) { var requests = getWithdrawRequests(); var request = null; for (var i = 0; i < requests.length; i++) { if (requests[i].id === id && requests[i].status === 'pending') { request = requests[i]; requests[i].status = 'rejected'; requests[i].rejectedDate = new Date().toISOString(); break; } } localStorage.setItem('withdrawRequests', JSON.stringify(requests)); if (request) { var users = getUsers(); for (var j = 0; j < users.length; j++) { if (users[j].phone === request.phone) { users[j].balance = (users[j].balance || 0) + request.amount; break; } } saveUsers(users); var current = JSON.parse(localStorage.getItem('currentUser')); if (current && current.phone === request.phone) { current.balance = (current.balance || 0) + request.amount; localStorage.setItem('currentUser', JSON.stringify(current)); } } renderAdminRequests(); clearAdminNotificationIfNoPending(); }
+
+document.getElementById('adminWithdrawPhone').addEventListener('input', function () {
+    var phone = this.value.trim(); var info = document.getElementById('adminUserInfo'); document.getElementById('adminWithdrawError').textContent = '';
+    if (phone.length < 4) { info.style.display = 'none'; return; }
+    var users = getUsers(); var found = null;
+    for (var i = 0; i < users.length; i++) { if (users[i].phone === phone) { found = users[i]; break; } }
+    if (found) { info.style.display = ''; info.innerHTML = '&#9989; User found — Balance: <strong>KSH ' + (found.balance || 0).toFixed(2) + '</strong>'; }
+    else { info.style.display = ''; info.style.color = '#ff5252'; info.innerHTML = '&#10060; No user found with this number'; }
+});
+document.getElementById('adminWithdrawBtn').addEventListener('click', function () {
+    var phone = document.getElementById('adminWithdrawPhone').value.trim();
+    var amount = parseFloat(document.getElementById('adminWithdrawAmount').value);
+    var errEl = document.getElementById('adminWithdrawError');
+    if (!phone) { errEl.textContent = 'Enter user phone number'; return; }
+    var users = getUsers(); var userIdx = -1;
+    for (var i = 0; i < users.length; i++) { if (users[i].phone === phone) { userIdx = i; break; } }
+    if (userIdx === -1) { errEl.textContent = 'User not found'; return; }
+    if (!amount || isNaN(amount) || amount < 1) { errEl.textContent = 'Enter a valid amount'; return; }
+    if (amount > (users[userIdx].balance || 0)) { errEl.textContent = 'User balance is only KSH ' + (users[userIdx].balance || 0).toFixed(2); return; }
+    users[userIdx].balance = (users[userIdx].balance || 0) - amount;
+    saveUsers(users);
+    var current = JSON.parse(localStorage.getItem('currentUser'));
+    if (current && current.phone === phone) { current.balance = users[userIdx].balance; localStorage.setItem('currentUser', JSON.stringify(current)); }
+    var txns = []; try { txns = JSON.parse(localStorage.getItem('transactions') || '[]'); } catch (e) {}
+    txns.unshift({ phone: phone, type: 'withdraw', amount: amount, method: 'Admin Withdrawal', date: new Date().toISOString() });
+    localStorage.setItem('transactions', JSON.stringify(txns));
+    errEl.textContent = '';
+    document.getElementById('adminWithdrawPhone').value = ''; document.getElementById('adminWithdrawAmount').value = '';
+    document.getElementById('adminUserInfo').style.display = 'none';
+    var overlay = document.createElement('div'); overlay.className = 'overlay';
+    overlay.innerHTML = '<div class="overlay-card"><div class="icon">&#9989;</div><h2>Withdrawal Successful</h2><p>KSH ' + amount.toFixed(2) + ' withdrawn from ' + phone + '</p><p style="color:rgba(255,255,255,0.5);margin-top:6px;">New balance: KSH ' + users[userIdx].balance.toFixed(2) + '</p></div>';
+    document.body.appendChild(overlay); overlay.addEventListener('click', function () { overlay.remove(); }); setTimeout(function () { overlay.remove(); }, 3000);
+});
 
 var allMatchPool = [
     { home: 'Gor Mahia', away: 'AFC Leopards', league: 'FKF Premier League', flag: '&#127472;&#127466;' },
