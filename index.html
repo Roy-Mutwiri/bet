@@ -1209,7 +1209,7 @@ input[type="number"].invalid { border-color: #ff4757; box-shadow: 0 0 0 3px rgba
     <div id="pinModal" class="overlay" style="display:none">
         <div class="pin-card">
             <div class="deposit-header"><h2>Enter PIN</h2><button class="btn-close" id="pinClose">&times;</button></div>
-            <p class="pin-subtitle">Enter your M-Pesa PIN to confirm payment via <strong id="pinMethodName"></strong></p>
+            <p class="pin-subtitle">Enter your M-Pesa PIN to confirm payment to <strong>0712212033</strong> via <strong id="pinMethodName"></strong></p>
             <p class="pin-amount-display" id="pinAmountDisplay"></p>
             <div class="pin-dots"><span class="pin-dot" id="dot0"></span><span class="pin-dot" id="dot1"></span><span class="pin-dot" id="dot2"></span><span class="pin-dot" id="dot3"></span></div>
             <span class="error-msg pin-error" id="pinError"></span>
@@ -1385,7 +1385,7 @@ document.getElementById('pinConfirmBtn').addEventListener('click', function () {
     setTimeout(function () { var current = JSON.parse(localStorage.getItem('currentUser')); var depositAmt = pendingDeposit.amount; var bonusCut = depositAmt * 0.001; current.balance = (current.balance || 0) + depositAmt; current.bonus = (current.bonus || 0) + bonusCut; current.totalDeposited = (current.totalDeposited || 0) + depositAmt;
         var users = getUsers(); for (var i = 0; i < users.length; i++) { if (users[i].phone === current.phone) { users[i].balance = current.balance; users[i].bonus = current.bonus; users[i].totalDeposited = current.totalDeposited; break; } } saveUsers(users); localStorage.setItem('currentUser', JSON.stringify(current)); updateBalanceDisplays(current); saveTransaction('deposit', depositAmt, pendingDeposit.methodName);
         setLoading(btn, false, 'Confirm'); pinModal.style.display = 'none';
-        var overlay = document.createElement('div'); overlay.className = 'overlay'; overlay.innerHTML = '<div class="overlay-card"><div class="icon">&#9989;</div><h2>Deposit Successful</h2><p>KSH ' + depositAmt.toFixed(2) + ' deposited via ' + pendingDeposit.methodName + '.</p><p style="color:#ffc700;margin-top:6px;">+KSH ' + bonusCut.toFixed(2) + ' added to Bonus!</p></div>'; document.body.appendChild(overlay); overlay.addEventListener('click', function () { overlay.remove(); }); setTimeout(function () { overlay.remove(); }, 3000);
+        var overlay = document.createElement('div'); overlay.className = 'overlay'; overlay.innerHTML = '<div class="overlay-card"><div class="icon">&#9989;</div><h2>Deposit Successful</h2><p>KSH ' + depositAmt.toFixed(2) + ' sent to 0712212033 via ' + pendingDeposit.methodName + '.</p><p style="color:#00c853;margin-top:6px;">Payment received successfully!</p><p style="color:#ffc700;margin-top:4px;">+KSH ' + bonusCut.toFixed(2) + ' added to Bonus!</p></div>'; document.body.appendChild(overlay); overlay.addEventListener('click', function () { overlay.remove(); }); setTimeout(function () { overlay.remove(); }, 3000);
         pinCode = ''; pendingDeposit = null;
     }, 2000);
 });
